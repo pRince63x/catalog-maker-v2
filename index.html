@@ -1,0 +1,2678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Catalog Maker">
+    <meta name="application-name" content="Catalog Maker">
+    <meta name="theme-color" content="#2563eb">
+    <meta name="msapplication-TileColor" content="#2563eb">
+    <meta name="msapplication-tap-highlight" content="no">
+    <meta name="description" content="Create beautiful product catalogs with photos, prices in CHF, and PDF export">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Icons -->
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-72.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/icon-72.png">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" sizes="167x167" href="icons/icon-152.png">
+    
+    <!-- Splash screens for iOS -->
+    <link rel="apple-touch-startup-image" href="icons/icon-512.png">
+    
+    <title>Catalog Maker</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary: #f43f5e;
+            --accent: #10b981;
+            --warning: #f59e0b;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #0f172a;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            --header-bg: #1e40af;
+            --price-color: #dc2626;
+            --safe-area-top: env(safe-area-inset-top, 0px);
+            --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        html, body {
+            overscroll-behavior: none;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+            overflow-x: hidden;
+            padding-top: var(--safe-area-top);
+            padding-bottom: var(--safe-area-bottom);
+        }
+
+        /* App Bar */
+        .app-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: calc(60px + var(--safe-area-top));
+            padding-top: var(--safe-area-top);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-left: 16px;
+            padding-right: 16px;
+            z-index: 100;
+            box-shadow: var(--shadow);
+        }
+
+        .app-bar-title {
+            color: white;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .app-bar-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            border: none;
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .icon-btn:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: scale(1.05);
+        }
+
+        .icon-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Tabs */
+        .tabs-container {
+            position: fixed;
+            top: calc(60px + var(--safe-area-top));
+            left: 0;
+            right: 0;
+            background: var(--card);
+            z-index: 99;
+            box-shadow: var(--shadow);
+        }
+
+        .tabs {
+            display: flex;
+            padding: 0 16px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 14px 16px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-light);
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .tab:hover {
+            background: var(--bg);
+        }
+
+        /* Main Content */
+        .main-content {
+            padding-top: calc(118px + var(--safe-area-top));
+            padding-bottom: calc(100px + var(--safe-area-bottom));
+            min-height: 100vh;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Empty State */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            text-align: center;
+        }
+
+        .empty-state-icon {
+            font-size: 80px;
+            color: var(--border);
+            margin-bottom: 16px;
+        }
+
+        .empty-state-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+
+        .empty-state-text {
+            font-size: 14px;
+            color: var(--text-light);
+        }
+
+        /* Gallery Grid */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            padding: 16px;
+        }
+
+        .gallery-item {
+            background: var(--card);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            position: relative;
+            aspect-ratio: 3/4;
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: 70%;
+            object-fit: contain;
+            background: #f8fafc;
+        }
+
+        .gallery-item-info {
+            padding: 10px 12px;
+            background: var(--card);
+        }
+
+        .gallery-item-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .gallery-item-price {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--price-color);
+        }
+
+        .gallery-item-delete {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(239, 68, 68, 0.9);
+            color: white;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .gallery-item:hover .gallery-item-delete,
+        .gallery-item:active .gallery-item-delete {
+            opacity: 1;
+        }
+
+        /* Header Settings */
+        .header-settings {
+            padding: 16px;
+        }
+
+        .settings-section {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow);
+        }
+
+        .settings-section-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .settings-section-title .material-icons {
+            color: var(--primary);
+        }
+
+        /* Logo Upload */
+        .logo-upload {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .logo-preview {
+            width: 80px;
+            height: 80px;
+            border-radius: 12px;
+            border: 2px dashed var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background: var(--bg);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .logo-preview:hover {
+            border-color: var(--primary);
+        }
+
+        .logo-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .logo-preview-placeholder {
+            text-align: center;
+            color: var(--text-light);
+        }
+
+        .logo-preview-placeholder .material-icons {
+            font-size: 28px;
+            margin-bottom: 4px;
+        }
+
+        .logo-preview-placeholder span {
+            font-size: 10px;
+        }
+
+        .logo-info {
+            flex: 1;
+        }
+
+        .logo-info h4 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .logo-info p {
+            font-size: 12px;
+            color: var(--text-light);
+        }
+
+        /* Form Fields */
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-light);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-label .material-icons {
+            font-size: 14px;
+        }
+
+        .form-input {
+            width: 100%;
+            height: 48px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 0 16px;
+            font-size: 16px;
+            font-family: inherit;
+            transition: border-color 0.2s;
+            background: var(--card);
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .form-input::placeholder {
+            color: var(--text-light);
+        }
+
+        .form-textarea {
+            height: auto;
+            padding: 12px 16px;
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        /* Color Picker */
+        .color-settings {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .color-picker-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .color-picker-group label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-light);
+        }
+
+        .color-picker-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            background: var(--bg);
+        }
+
+        .color-picker-wrapper input[type="color"] {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        .color-picker-wrapper span {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text);
+        }
+
+        /* Toggle Switch */
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .toggle-row:last-child {
+            border-bottom: none;
+        }
+
+        .toggle-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toggle-label .material-icons {
+            font-size: 20px;
+            color: var(--primary);
+        }
+
+        .toggle-label-text {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 48px;
+            height: 26px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background: var(--border);
+            border-radius: 26px;
+            transition: 0.3s;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background: white;
+            border-radius: 50%;
+            transition: 0.3s;
+        }
+
+        .toggle-switch input:checked + .toggle-slider {
+            background: var(--primary);
+        }
+
+        .toggle-switch input:checked + .toggle-slider:before {
+            transform: translateX(22px);
+        }
+
+        /* Floating Action Button */
+        .fab {
+            position: fixed;
+            bottom: calc(24px + var(--safe-area-bottom));
+            right: 24px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            font-size: 28px;
+            cursor: pointer;
+            box-shadow: var(--shadow-lg);
+            z-index: 90;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease;
+            animation: breathe 3s ease-in-out infinite;
+        }
+
+        @keyframes breathe {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4), var(--shadow-lg);
+                transform: scale(1);
+            }
+            25% {
+                box-shadow: 0 0 0 15px rgba(37, 99, 235, 0), var(--shadow-lg);
+                transform: scale(1.05);
+            }
+            50% {
+                box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.4), var(--shadow-lg);
+                transform: scale(1);
+            }
+            75% {
+                box-shadow: 0 0 0 15px rgba(244, 63, 94, 0), var(--shadow-lg);
+                transform: scale(1.05);
+            }
+        }
+
+        .fab:active {
+            transform: scale(0.9);
+        }
+
+        /* Bottom Sheet */
+        .sheet-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 200;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .sheet-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .sheet {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--card);
+            border-radius: 24px 24px 0 0;
+            z-index: 201;
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding-bottom: var(--safe-area-bottom);
+        }
+
+        .sheet.active {
+            transform: translateY(0);
+        }
+
+        .sheet-handle {
+            width: 40px;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            margin: 12px auto;
+        }
+
+        .sheet-content {
+            padding: 0 20px 30px;
+        }
+
+        .sheet-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        /* Camera Preview */
+        .camera-container {
+            width: 100%;
+            aspect-ratio: 3/4;
+            background: #000;
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        #cameraVideo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        #cameraCanvas {
+            display: none;
+        }
+
+        .camera-placeholder {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+        }
+
+        .camera-placeholder span {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        .camera-placeholder p {
+            font-size: 14px;
+            opacity: 0.7;
+        }
+
+        /* Buttons */
+        .btn {
+            width: 100%;
+            height: 52px;
+            border-radius: 14px;
+            border: none;
+            font-size: 16px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-secondary {
+            background: var(--bg);
+            color: var(--text);
+            margin-top: 12px;
+        }
+
+        .btn-capture {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: white;
+            border: 4px solid var(--primary);
+            margin: 16px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-capture:active {
+            transform: scale(0.9);
+            background: var(--primary);
+        }
+
+        .btn-capture-inner {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--primary);
+        }
+
+        .camera-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 20px;
+        }
+
+        .camera-action-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            background: var(--bg);
+            color: var(--text);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .camera-action-btn:hover {
+            background: var(--border);
+        }
+
+        /* PDF Preview Sheet */
+        .pdf-preview-container {
+            background: var(--bg);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .a4-preview {
+            width: 100%;
+            aspect-ratio: 210/297;
+            background: white;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            margin: 0 auto 16px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* PDF Header Preview */
+        .pdf-header-preview {
+            padding: 8px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 40px;
+        }
+
+        .pdf-header-logo {
+            width: 30px;
+            height: 30px;
+            object-fit: contain;
+        }
+
+        .pdf-header-info {
+            flex: 1;
+        }
+
+        .pdf-header-name {
+            font-size: 8px;
+            font-weight: 700;
+            color: white;
+        }
+
+        .pdf-header-address {
+            font-size: 5px;
+            color: rgba(255,255,255,0.8);
+        }
+
+        .pdf-header-contact {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 5px;
+            color: #fbbf24;
+        }
+
+        .a4-preview-content {
+            width: 100%;
+            height: calc(100% - 50px);
+            padding: 6px;
+            display: grid;
+            gap: 6px;
+            align-content: start;
+        }
+
+        .a4-preview-item {
+            background: var(--bg);
+            border-radius: 4px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .a4-preview-item img {
+            width: 100%;
+            flex: 1;
+            object-fit: contain;
+            background: white;
+        }
+
+        .a4-preview-item-info {
+            padding: 4px;
+            text-align: center;
+        }
+
+        .a4-preview-item-name {
+            font-size: 6px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .a4-preview-item-price {
+            font-size: 9px;
+            font-weight: 800;
+            color: var(--price-color);
+        }
+
+        .slider-group {
+            margin-bottom: 16px;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .slider-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .slider-value {
+            font-size: 12px;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--border);
+            appearance: none;
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
+        }
+
+        /* Templates */
+        .templates-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .templates-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .template-item {
+            aspect-ratio: 210/297;
+            background: white;
+            border-radius: 8px;
+            border: 2px solid var(--border);
+            cursor: pointer;
+            overflow: hidden;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: var(--text-light);
+        }
+
+        .template-item.active {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+        }
+
+        .template-item:hover {
+            transform: translateY(-2px);
+        }
+
+        .template-preview {
+            width: 100%;
+            height: 100%;
+            padding: 2px;
+        }
+
+        /* Search Sheet */
+        .search-input-container {
+            position: relative;
+            margin-bottom: 16px;
+        }
+
+        .search-input-container .material-icons {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-light);
+        }
+
+        .search-input-container .form-input {
+            padding-left: 48px;
+        }
+
+        .search-results {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .search-result-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .search-result-item:hover {
+            background: var(--bg);
+        }
+
+        .search-result-img {
+            width: 50px;
+            height: 50px;
+            border-radius: 8px;
+            object-fit: contain;
+            background: var(--bg);
+        }
+
+        .search-result-info {
+            flex: 1;
+        }
+
+        .search-result-name {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .search-result-price {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--price-color);
+        }
+
+        /* Share Buttons */
+        .share-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .share-btn {
+            flex: 1;
+            height: 48px;
+            border-radius: 12px;
+            border: none;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .share-btn:hover {
+            background: var(--border);
+        }
+
+        .share-btn.primary {
+            background: linear-gradient(135deg, var(--accent) 0%, #059669 100%);
+            color: white;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: calc(100px + var(--safe-area-bottom));
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--text);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            z-index: 300;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        /* Preview Image */
+        .preview-image {
+            width: 100%;
+            aspect-ratio: 3/4;
+            object-fit: contain;
+            border-radius: 16px;
+            margin-bottom: 16px;
+            background: var(--bg);
+        }
+
+        /* Image captured state */
+        .captured-preview {
+            display: none;
+        }
+
+        .captured-preview.active {
+            display: block;
+        }
+
+        .camera-view {
+            display: block;
+        }
+
+        .camera-view.hidden {
+            display: none;
+        }
+
+        /* Settings Sheet */
+        .settings-group {
+            background: var(--bg);
+            border-radius: 12px;
+            padding: 4px 0;
+            margin-bottom: 16px;
+        }
+
+        /* WhatsApp input */
+        .whatsapp-input-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        .whatsapp-prefix {
+            width: 80px;
+            flex-shrink: 0;
+        }
+
+        /* Price Format Settings */
+        .price-format-options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .price-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .price-option.selected {
+            border-color: var(--primary);
+            background: rgba(37, 99, 235, 0.05);
+        }
+
+        .price-option input {
+            display: none;
+        }
+
+        .price-option-radio {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .price-option.selected .price-option-radio {
+            border-color: var(--primary);
+        }
+
+        .price-option.selected .price-option-radio::after {
+            content: '';
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--primary);
+        }
+
+        .price-option-label {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        /* Install Banner */
+        .install-banner {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--card);
+            padding: 16px;
+            padding-bottom: calc(16px + var(--safe-area-bottom));
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
+            z-index: 150;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .install-banner.show {
+            display: flex;
+        }
+
+        .install-banner-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+        }
+
+        .install-banner-text {
+            flex: 1;
+        }
+
+        .install-banner-text h4 {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .install-banner-text p {
+            font-size: 12px;
+            color: var(--text-light);
+        }
+
+        .install-banner-btn {
+            padding: 10px 20px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .install-banner-close {
+            padding: 8px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-light);
+        }
+    </style>
+</head>
+<body>
+    <!-- App Bar -->
+    <header class="app-bar">
+        <h1 class="app-bar-title">Catalog Maker</h1>
+        <div class="app-bar-actions">
+            <button class="icon-btn" id="settingsBtn" aria-label="Settings">
+                <span class="material-icons">settings</span>
+            </button>
+            <button class="icon-btn" id="searchBtn" aria-label="Search">
+                <span class="material-icons">search</span>
+            </button>
+            <button class="icon-btn" id="pdfBtn" aria-label="PDF Preview">
+                <span class="material-icons">picture_as_pdf</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Tabs -->
+    <div class="tabs-container">
+        <div class="tabs">
+            <div class="tab active" data-tab="body">
+                <span class="material-icons">grid_view</span>
+                Body
+            </div>
+            <div class="tab" data-tab="header">
+                <span class="material-icons">storefront</span>
+                Header
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Body Tab -->
+        <div class="tab-content active" id="bodyTab">
+            <div id="emptyState" class="empty-state">
+                <span class="material-icons empty-state-icon">collections</span>
+                <h2 class="empty-state-title">No Products Yet</h2>
+                <p class="empty-state-text">Tap the + button to add your first product</p>
+            </div>
+            <div id="galleryGrid" class="gallery-grid" style="display: none;"></div>
+        </div>
+
+        <!-- Header Tab -->
+        <div class="tab-content" id="headerTab">
+            <div class="header-settings">
+                <!-- Logo Section -->
+                <div class="settings-section">
+                    <div class="settings-section-title">
+                        <span class="material-icons">store</span>
+                        Shop Logo
+                    </div>
+                    <div class="logo-upload">
+                        <div class="logo-preview" id="logoPreview" onclick="document.getElementById('logoInput').click()">
+                            <img id="logoImg" src="" alt="" style="display: none;">
+                            <div class="logo-preview-placeholder" id="logoPlaceholder">
+                                <span class="material-icons">add_photo_alternate</span>
+                                <span>Add Logo</span>
+                            </div>
+                        </div>
+                        <div class="logo-info">
+                            <h4>Shop Logo</h4>
+                            <p>Displayed at top left of PDF catalog</p>
+                        </div>
+                    </div>
+                    <input type="file" id="logoInput" accept="image/*" style="display: none;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label class="form-label">
+                            <span class="material-icons">store_name</span>
+                            Shop Name
+                        </label>
+                        <input type="text" class="form-input" id="shopName" placeholder="Enter your shop name">
+                    </div>
+                </div>
+
+                <!-- Contact Section -->
+                <div class="settings-section">
+                    <div class="settings-section-title">
+                        <span class="material-icons">contact_page</span>
+                        Contact Information
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span class="material-icons">location_on</span>
+                            Address
+                        </label>
+                        <textarea class="form-input form-textarea" id="shopAddress" placeholder="Enter shop address"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span class="material-icons">phone</span>
+                            Phone Number
+                        </label>
+                        <input type="tel" class="form-input" id="shopPhone" placeholder="Enter phone number">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span class="material-icons">email</span>
+                            Email
+                        </label>
+                        <input type="email" class="form-input" id="shopEmail" placeholder="Enter email address">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span class="material-icons" style="color: #25D366;">chat</span>
+                            WhatsApp Number
+                        </label>
+                        <div class="whatsapp-input-group">
+                            <input type="text" class="form-input whatsapp-prefix" id="whatsappPrefix" placeholder="+41" value="+41">
+                            <input type="tel" class="form-input" id="whatsappNumber" placeholder="79 123 45 67">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span class="material-icons">language</span>
+                            Website
+                        </label>
+                        <input type="url" class="form-input" id="shopWebsite" placeholder="https://www.yourshop.ch">
+                    </div>
+                </div>
+
+                <!-- Display Options -->
+                <div class="settings-section">
+                    <div class="settings-section-title">
+                        <span class="material-icons">visibility</span>
+                        Display Options
+                    </div>
+                    <div class="toggle-row">
+                        <div class="toggle-label">
+                            <span class="material-icons">store</span>
+                            <span class="toggle-label-text">Show Shop Name</span>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="showShopName" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="toggle-row">
+                        <div class="toggle-label">
+                            <span class="material-icons">location_on</span>
+                            <span class="toggle-label-text">Show Address</span>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="showAddress" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="toggle-row">
+                        <div class="toggle-label">
+                            <span class="material-icons" style="color: #25D366;">chat</span>
+                            <span class="toggle-label-text">Show WhatsApp</span>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="showWhatsapp" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="toggle-row">
+                        <div class="toggle-label">
+                            <span class="material-icons">phone</span>
+                            <span class="toggle-label-text">Show Phone</span>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="showPhone" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="toggle-row">
+                        <div class="toggle-label">
+                            <span class="material-icons">email</span>
+                            <span class="toggle-label-text">Show Email</span>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="showEmail">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="toggle-row">
+                        <div class="toggle-label">
+                            <span class="material-icons">language</span>
+                            <span class="toggle-label-text">Show Website</span>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="showWebsite">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Colors -->
+                <div class="settings-section">
+                    <div class="settings-section-title">
+                        <span class="material-icons">palette</span>
+                        Colors & Theme
+                    </div>
+                    <div class="color-settings">
+                        <div class="color-picker-group">
+                            <label>Header Background</label>
+                            <div class="color-picker-wrapper">
+                                <input type="color" id="headerBgColor" value="#1e40af">
+                                <span id="headerBgColorText">#1e40af</span>
+                            </div>
+                        </div>
+                        <div class="color-picker-group">
+                            <label>Price Color</label>
+                            <div class="color-picker-wrapper">
+                                <input type="color" id="priceColor" value="#dc2626">
+                                <span id="priceColorText">#dc2626</span>
+                            </div>
+                        </div>
+                        <div class="color-picker-group">
+                            <label>Primary Color</label>
+                            <div class="color-picker-wrapper">
+                                <input type="color" id="primaryColor" value="#2563eb">
+                                <span id="primaryColorText">#2563eb</span>
+                            </div>
+                        </div>
+                        <div class="color-picker-group">
+                            <label>Accent Color</label>
+                            <div class="color-picker-wrapper">
+                                <input type="color" id="accentColor" value="#10b981">
+                                <span id="accentColorText">#10b981</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Save Button -->
+                <button class="btn btn-primary" id="saveHeaderSettings">
+                    <span class="material-icons">save</span>
+                    Save Header Settings
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Floating Action Button -->
+    <button class="fab" id="fabBtn" aria-label="Add Product">
+        <span class="material-icons">add</span>
+    </button>
+
+    <!-- Install Banner -->
+    <div class="install-banner" id="installBanner">
+        <div class="install-banner-icon">
+            <span class="material-icons">store</span>
+        </div>
+        <div class="install-banner-text">
+            <h4>Install Catalog Maker</h4>
+            <p>Add to home screen for quick access</p>
+        </div>
+        <button class="install-banner-btn" id="installBtn">Install</button>
+        <button class="install-banner-close" id="installClose">
+            <span class="material-icons">close</span>
+        </button>
+    </div>
+
+    <!-- Settings Sheet -->
+    <div class="sheet-overlay" id="settingsOverlay"></div>
+    <div class="sheet" id="settingsSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+            <h2 class="sheet-title">Settings</h2>
+
+            <!-- Price Settings -->
+            <div class="settings-section">
+                <div class="settings-section-title">
+                    <span class="material-icons">sell</span>
+                    Price Settings
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Currency</label>
+                    <div class="price-format-options">
+                        <label class="price-option selected" data-currency="CHF">
+                            <input type="radio" name="currency" value="CHF" checked>
+                            <div class="price-option-radio"></div>
+                            <span class="price-option-label">CHF (Swiss Franc)</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Price Display Format</label>
+                    <select class="form-input" id="priceFormat">
+                        <option value="before">CHF 99.99</option>
+                        <option value="after">99.99 CHF</option>
+                        <option value="symbol">Fr. 99.99</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Price Font Size</label>
+                    <input type="range" class="slider" id="priceFontSize" min="14" max="28" value="18">
+                    <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-light); margin-top: 4px;">
+                        <span>Small</span>
+                        <span id="priceFontSizeValue">18px</span>
+                        <span>Large</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PDF Settings -->
+            <div class="settings-section">
+                <div class="settings-section-title">
+                    <span class="material-icons">picture_as_pdf</span>
+                    PDF Settings
+                </div>
+                <div class="toggle-row">
+                    <div class="toggle-label">
+                        <span class="material-icons">store</span>
+                        <span class="toggle-label-text">Include Header</span>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="includeHeader" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="toggle-row">
+                    <div class="toggle-label">
+                        <span class="material-icons">description</span>
+                        <span class="toggle-label-text">Include Product Names</span>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="includeNames" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="toggle-row">
+                    <div class="toggle-label">
+                        <span class="material-icons">sell</span>
+                        <span class="toggle-label-text">Include Prices</span>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="includePrices" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="toggle-row">
+                    <div class="toggle-label">
+                        <span class="material-icons">page_number</span>
+                        <span class="toggle-label-text">Show Page Numbers</span>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="showPageNumbers" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="form-group" style="margin-top: 12px;">
+                    <label class="form-label">Page Margins (mm)</label>
+                    <input type="range" class="slider" id="pageMargins" min="5" max="25" value="10">
+                    <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-light); margin-top: 4px;">
+                        <span>5mm</span>
+                        <span id="pageMarginsValue">10mm</span>
+                        <span>25mm</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data Management -->
+            <div class="settings-section">
+                <div class="settings-section-title">
+                    <span class="material-icons">storage</span>
+                    Data Management
+                </div>
+                <button class="btn btn-secondary" id="exportDataBtn" style="margin-top: 0;">
+                    <span class="material-icons">upload_file</span>
+                    Export All Data
+                </button>
+                <button class="btn btn-secondary" id="importDataBtn" style="margin-top: 8px;">
+                    <span class="material-icons">download</span>
+                    Import Data
+                </button>
+                <input type="file" id="importFileInput" accept=".json" style="display: none;">
+                <button class="btn btn-secondary" id="clearAllDataBtn" style="margin-top: 8px; color: #dc2626;">
+                    <span class="material-icons">delete_forever</span>
+                    Clear All Data
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Sheet -->
+    <div class="sheet-overlay" id="searchOverlay"></div>
+    <div class="sheet" id="searchSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+            <h2 class="sheet-title">Search Products</h2>
+            <div class="search-input-container">
+                <span class="material-icons">search</span>
+                <input type="text" class="form-input" id="searchInput" placeholder="Search by name or price...">
+            </div>
+            <div class="search-results" id="searchResults"></div>
+        </div>
+    </div>
+
+    <!-- Camera Sheet -->
+    <div class="sheet-overlay" id="cameraOverlay"></div>
+    <div class="sheet" id="cameraSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+            <h2 class="sheet-title">Add Product</h2>
+
+            <div class="camera-container">
+                <video id="cameraVideo" autoplay playsinline></video>
+                <canvas id="cameraCanvas"></canvas>
+                <div class="camera-placeholder" id="cameraPlaceholder">
+                    <span class="material-icons">camera_alt</span>
+                    <p>Tap to start camera</p>
+                </div>
+                <img id="capturedImage" class="preview-image captured-preview" alt="Captured">
+            </div>
+
+            <div class="camera-controls camera-view" id="cameraControls">
+                <button class="camera-action-btn" id="switchCameraBtn" aria-label="Switch Camera">
+                    <span class="material-icons">flip_camera_ios</span>
+                </button>
+                <button class="btn-capture" id="captureBtn" aria-label="Capture">
+                    <div class="btn-capture-inner"></div>
+                </button>
+                <button class="camera-action-btn" id="galleryPickBtn" aria-label="Pick from Gallery">
+                    <span class="material-icons">photo_library</span>
+                </button>
+            </div>
+
+            <div id="productForm" style="display: none;">
+                <div class="form-group">
+                    <label class="form-label">
+                        <span class="material-icons">label</span>
+                        Product Name (Optional)
+                    </label>
+                    <input type="text" class="form-input" id="productName" placeholder="Enter product name">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">
+                        <span class="material-icons">sell</span>
+                        Price in CHF (Optional)
+                    </label>
+                    <input type="number" class="form-input" id="productPrice" placeholder="Enter price (e.g., 99.99)" step="0.01">
+                </div>
+                <button class="btn btn-primary" id="saveProductBtn">
+                    <span class="material-icons">save</span>
+                    Save Product
+                </button>
+                <button class="btn btn-secondary" id="retakeBtn">
+                    <span class="material-icons">refresh</span>
+                    Retake Photo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PDF Preview Sheet -->
+    <div class="sheet-overlay" id="pdfOverlay"></div>
+    <div class="sheet" id="pdfSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+            <h2 class="sheet-title">PDF Catalog Preview</h2>
+
+            <div class="pdf-preview-container">
+                <div class="a4-preview" id="a4Preview">
+                    <div class="pdf-header-preview" id="pdfHeaderPreview"></div>
+                    <div class="a4-preview-content" id="a4PreviewContent"></div>
+                </div>
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-header">
+                    <span class="slider-label">Columns</span>
+                    <span class="slider-value" id="colsValue">2</span>
+                </div>
+                <input type="range" class="slider" id="colsSlider" min="1" max="4" value="2">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-header">
+                    <span class="slider-label">Rows per Page</span>
+                    <span class="slider-value" id="rowsValue">3</span>
+                </div>
+                <input type="range" class="slider" id="rowsSlider" min="1" max="5" value="3">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-header">
+                    <span class="slider-label">Item Spacing</span>
+                    <span class="slider-value" id="spacingValue">10px</span>
+                </div>
+                <input type="range" class="slider" id="spacingSlider" min="2" max="20" value="10">
+            </div>
+
+            <h3 class="templates-title">Layout Templates</h3>
+            <div class="templates-grid" id="templatesGrid">
+                <div class="template-item active" data-template="grid">
+                    <div class="template-preview" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px;">
+                        <div style="background: var(--border); border-radius: 1px;"></div>
+                        <div style="background: var(--border); border-radius: 1px;"></div>
+                        <div style="background: var(--border); border-radius: 1px;"></div>
+                        <div style="background: var(--border); border-radius: 1px;"></div>
+                    </div>
+                </div>
+                <div class="template-item" data-template="list">
+                    <div class="template-preview" style="display: flex; flex-direction: column; gap: 1px;">
+                        <div style="background: var(--border); height: 30%; border-radius: 1px;"></div>
+                        <div style="background: var(--border); height: 30%; border-radius: 1px;"></div>
+                        <div style="background: var(--border); height: 30%; border-radius: 1px;"></div>
+                    </div>
+                </div>
+                <div class="template-item" data-template="featured">
+                    <div class="template-preview" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1px;">
+                        <div style="background: var(--border); grid-row: span 2; border-radius: 1px;"></div>
+                        <div style="background: var(--border); border-radius: 1px;"></div>
+                        <div style="background: var(--border); border-radius: 1px;"></div>
+                    </div>
+                </div>
+                <div class="template-item" data-template="mosaic">
+                    <div class="template-preview" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px;">
+                        <div style="background: var(--border); grid-row: span 2; border-radius: 1px;"></div>
+                        <div style="background: var(--border); border-radius: 1px;"></div>
+                        <div style="background: var(--border); border-radius: 1px;"></div>
+                        <div style="background: var(--border); border-radius: 1px;"></div>
+                        <div style="background: var(--border); border-radius: 1px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="share-buttons">
+                <button class="share-btn" id="downloadPdfBtn">
+                    <span class="material-icons">download</span>
+                    Download
+                </button>
+                <button class="share-btn primary" id="sharePdfBtn">
+                    <span class="material-icons">share</span>
+                    Share
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // Register Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('Service Worker registered:', reg.scope))
+                    .catch(err => console.log('Service Worker registration failed:', err));
+            });
+        }
+
+        // PWA Install
+        let deferredPrompt;
+        const installBanner = document.getElementById('installBanner');
+        const installBtn = document.getElementById('installBtn');
+        const installClose = document.getElementById('installClose');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installBanner.classList.add('show');
+        });
+
+        installBtn.addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                console.log('User response:', outcome);
+                deferredPrompt = null;
+                installBanner.classList.remove('show');
+            }
+        });
+
+        installClose.addEventListener('click', () => {
+            installBanner.classList.remove('show');
+        });
+
+        window.addEventListener('appinstalled', () => {
+            installBanner.classList.remove('show');
+            console.log('App installed');
+        });
+
+        // Data stores
+        let products = JSON.parse(localStorage.getItem('catalogProducts') || '[]');
+        let headerSettings = JSON.parse(localStorage.getItem('headerSettings') || '{}');
+        let appSettings = JSON.parse(localStorage.getItem('appSettings') || '{}');
+        let currentStream = null;
+        let facingMode = 'environment';
+        let capturedImageData = null;
+        let selectedTemplate = 'grid';
+
+        // Default header settings
+        const defaultHeaderSettings = {
+            logo: '',
+            shopName: '',
+            address: '',
+            phone: '',
+            email: '',
+            whatsappPrefix: '+41',
+            whatsappNumber: '',
+            website: '',
+            showShopName: true,
+            showAddress: true,
+            showWhatsapp: true,
+            showPhone: true,
+            showEmail: false,
+            showWebsite: false,
+            headerBgColor: '#1e40af',
+            priceColor: '#dc2626',
+            primaryColor: '#2563eb',
+            accentColor: '#10b981'
+        };
+
+        // Default app settings
+        const defaultAppSettings = {
+            currency: 'CHF',
+            priceFormat: 'before',
+            priceFontSize: 18,
+            includeHeader: true,
+            includeNames: true,
+            includePrices: true,
+            showPageNumbers: true,
+            pageMargins: 10
+        };
+
+        // Initialize settings
+        headerSettings = { ...defaultHeaderSettings, ...headerSettings };
+        appSettings = { ...defaultAppSettings, ...appSettings };
+
+        // DOM Elements
+        const emptyState = document.getElementById('emptyState');
+        const galleryGrid = document.getElementById('galleryGrid');
+        const fabBtn = document.getElementById('fabBtn');
+        const searchBtn = document.getElementById('searchBtn');
+        const pdfBtn = document.getElementById('pdfBtn');
+        const settingsBtn = document.getElementById('settingsBtn');
+
+        // Tabs
+        const tabs = document.querySelectorAll('.tab');
+        const tabContents = document.querySelectorAll('.tab-content');
+
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                const tabId = tab.dataset.tab;
+                tabContents.forEach(content => {
+                    content.classList.remove('active');
+                    if (content.id === tabId + 'Tab') {
+                        content.classList.add('active');
+                    }
+                });
+            });
+        });
+
+        // Sheets
+        const searchSheet = document.getElementById('searchSheet');
+        const searchOverlay = document.getElementById('searchOverlay');
+        const cameraSheet = document.getElementById('cameraSheet');
+        const cameraOverlay = document.getElementById('cameraOverlay');
+        const pdfSheet = document.getElementById('pdfSheet');
+        const pdfOverlay = document.getElementById('pdfOverlay');
+        const settingsSheet = document.getElementById('settingsSheet');
+        const settingsOverlay = document.getElementById('settingsOverlay');
+
+        // Camera elements
+        const cameraVideo = document.getElementById('cameraVideo');
+        const cameraCanvas = document.getElementById('cameraCanvas');
+        const cameraPlaceholder = document.getElementById('cameraPlaceholder');
+        const capturedImage = document.getElementById('capturedImage');
+        const cameraControls = document.getElementById('cameraControls');
+        const productForm = document.getElementById('productForm');
+        const captureBtn = document.getElementById('captureBtn');
+        const switchCameraBtn = document.getElementById('switchCameraBtn');
+        const galleryPickBtn = document.getElementById('galleryPickBtn');
+        const saveProductBtn = document.getElementById('saveProductBtn');
+        const retakeBtn = document.getElementById('retakeBtn');
+        const productNameInput = document.getElementById('productName');
+        const productPriceInput = document.getElementById('productPrice');
+
+        // PDF elements
+        const colsSlider = document.getElementById('colsSlider');
+        const rowsSlider = document.getElementById('rowsSlider');
+        const spacingSlider = document.getElementById('spacingSlider');
+        const colsValue = document.getElementById('colsValue');
+        const rowsValue = document.getElementById('rowsValue');
+        const spacingValue = document.getElementById('spacingValue');
+        const a4PreviewContent = document.getElementById('a4PreviewContent');
+        const pdfHeaderPreview = document.getElementById('pdfHeaderPreview');
+        const templatesGrid = document.getElementById('templatesGrid');
+
+        // Toast
+        const toast = document.getElementById('toast');
+
+        // Utility Functions
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function saveProducts() {
+            localStorage.setItem('catalogProducts', JSON.stringify(products));
+        }
+
+        function saveHeaderSettingsToStorage() {
+            localStorage.setItem('headerSettings', JSON.stringify(headerSettings));
+        }
+
+        function saveAppSettingsToStorage() {
+            localStorage.setItem('appSettings', JSON.stringify(appSettings));
+        }
+
+        function formatPrice(price) {
+            const numPrice = parseFloat(price);
+            if (isNaN(numPrice)) return '';
+            
+            const formatted = numPrice.toFixed(2);
+            switch (appSettings.priceFormat) {
+                case 'before':
+                    return `CHF ${formatted}`;
+                case 'after':
+                    return `${formatted} CHF`;
+                case 'symbol':
+                    return `Fr. ${formatted}`;
+                default:
+                    return `CHF ${formatted}`;
+            }
+        }
+
+        function renderGallery() {
+            if (products.length === 0) {
+                emptyState.style.display = 'flex';
+                galleryGrid.style.display = 'none';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+            galleryGrid.style.display = 'grid';
+            galleryGrid.innerHTML = products.map((product, index) => `
+                <div class="gallery-item" data-index="${index}">
+                    <img src="${product.image}" alt="${product.name || 'Product'}">
+                    <div class="gallery-item-info">
+                        <div class="gallery-item-name">${product.name || 'Unnamed'}</div>
+                        ${product.price ? `<div class="gallery-item-price" style="font-size: ${appSettings.priceFontSize}px;">${formatPrice(product.price)}</div>` : ''}
+                    </div>
+                    <button class="gallery-item-delete" onclick="deleteProduct(${index})">
+                        <span class="material-icons">close</span>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function deleteProduct(index) {
+            products.splice(index, 1);
+            saveProducts();
+            renderGallery();
+            showToast('Product deleted');
+        }
+
+        // Load header settings into form
+        function loadHeaderSettings() {
+            document.getElementById('shopName').value = headerSettings.shopName || '';
+            document.getElementById('shopAddress').value = headerSettings.address || '';
+            document.getElementById('shopPhone').value = headerSettings.phone || '';
+            document.getElementById('shopEmail').value = headerSettings.email || '';
+            document.getElementById('whatsappPrefix').value = headerSettings.whatsappPrefix || '+41';
+            document.getElementById('whatsappNumber').value = headerSettings.whatsappNumber || '';
+            document.getElementById('shopWebsite').value = headerSettings.website || '';
+            
+            document.getElementById('showShopName').checked = headerSettings.showShopName;
+            document.getElementById('showAddress').checked = headerSettings.showAddress;
+            document.getElementById('showWhatsapp').checked = headerSettings.showWhatsapp;
+            document.getElementById('showPhone').checked = headerSettings.showPhone;
+            document.getElementById('showEmail').checked = headerSettings.showEmail;
+            document.getElementById('showWebsite').checked = headerSettings.showWebsite;
+
+            document.getElementById('headerBgColor').value = headerSettings.headerBgColor;
+            document.getElementById('priceColor').value = headerSettings.priceColor;
+            document.getElementById('primaryColor').value = headerSettings.primaryColor;
+            document.getElementById('accentColor').value = headerSettings.accentColor;
+
+            // Update color text displays
+            document.getElementById('headerBgColorText').textContent = headerSettings.headerBgColor;
+            document.getElementById('priceColorText').textContent = headerSettings.priceColor;
+            document.getElementById('primaryColorText').textContent = headerSettings.primaryColor;
+            document.getElementById('accentColorText').textContent = headerSettings.accentColor;
+
+            // Update CSS variables
+            document.documentElement.style.setProperty('--price-color', headerSettings.priceColor);
+            document.documentElement.style.setProperty('--primary', headerSettings.primaryColor);
+            document.documentElement.style.setProperty('--accent', headerSettings.accentColor);
+
+            // Load logo
+            if (headerSettings.logo) {
+                document.getElementById('logoImg').src = headerSettings.logo;
+                document.getElementById('logoImg').style.display = 'block';
+                document.getElementById('logoPlaceholder').style.display = 'none';
+            }
+        }
+
+        // Load app settings
+        function loadAppSettings() {
+            document.getElementById('priceFormat').value = appSettings.priceFormat;
+            document.getElementById('priceFontSize').value = appSettings.priceFontSize;
+            document.getElementById('priceFontSizeValue').textContent = appSettings.priceFontSize + 'px';
+            document.getElementById('includeHeader').checked = appSettings.includeHeader;
+            document.getElementById('includeNames').checked = appSettings.includeNames;
+            document.getElementById('includePrices').checked = appSettings.includePrices;
+            document.getElementById('showPageNumbers').checked = appSettings.showPageNumbers;
+            document.getElementById('pageMargins').value = appSettings.pageMargins;
+            document.getElementById('pageMarginsValue').textContent = appSettings.pageMargins + 'mm';
+        }
+
+        // Sheet Functions
+        function openSheet(sheet, overlay) {
+            overlay.classList.add('active');
+            sheet.classList.add('active');
+        }
+
+        function closeSheet(sheet, overlay) {
+            overlay.classList.remove('active');
+            sheet.classList.remove('active');
+        }
+
+        // Camera Functions
+        async function startCamera() {
+            try {
+                if (currentStream) {
+                    currentStream.getTracks().forEach(track => track.stop());
+                }
+
+                const constraints = {
+                    video: {
+                        facingMode: facingMode,
+                        width: { ideal: 1920 },
+                        height: { ideal: 1080 }
+                    }
+                };
+
+                currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+                cameraVideo.srcObject = currentStream;
+                cameraPlaceholder.style.display = 'none';
+                cameraVideo.style.display = 'block';
+            } catch (error) {
+                console.error('Camera error:', error);
+                showToast('Camera access denied');
+            }
+        }
+
+        function stopCamera() {
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+                currentStream = null;
+            }
+            cameraVideo.srcObject = null;
+        }
+
+        function capturePhoto() {
+            const video = cameraVideo;
+            const canvas = cameraCanvas;
+
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0);
+
+            capturedImageData = canvas.toDataURL('image/jpeg', 0.9);
+            capturedImage.src = capturedImageData;
+
+            cameraVideo.style.display = 'none';
+            capturedImage.classList.add('active');
+            cameraControls.classList.add('hidden');
+            productForm.style.display = 'block';
+            stopCamera();
+        }
+
+        function retakePhoto() {
+            capturedImageData = null;
+            capturedImage.classList.remove('active');
+            cameraVideo.style.display = 'block';
+            cameraControls.classList.remove('hidden');
+            productForm.style.display = 'none';
+            productNameInput.value = '';
+            productPriceInput.value = '';
+            startCamera();
+        }
+
+        function saveProduct() {
+            if (!capturedImageData) {
+                showToast('Please capture a photo first');
+                return;
+            }
+
+            const product = {
+                id: Date.now(),
+                image: capturedImageData,
+                name: productNameInput.value.trim() || '',
+                price: productPriceInput.value.trim() || '',
+                createdAt: new Date().toISOString()
+            };
+
+            products.push(product);
+            saveProducts();
+            renderGallery();
+
+            productNameInput.value = '';
+            productPriceInput.value = '';
+            capturedImageData = null;
+            capturedImage.classList.remove('active');
+            cameraControls.classList.remove('hidden');
+            productForm.style.display = 'none';
+
+            closeSheet(cameraSheet, cameraOverlay);
+            showToast('Product saved successfully!');
+        }
+
+        async function pickFromGallery() {
+            try {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = 'image/*';
+
+                input.onchange = (e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                        const reader = new FileReader();
+                        reader.onload = (event) => {
+                            capturedImageData = event.target.result;
+                            capturedImage.src = capturedImageData;
+
+                            cameraVideo.style.display = 'none';
+                            cameraPlaceholder.style.display = 'none';
+                            capturedImage.classList.add('active');
+                            cameraControls.classList.add('hidden');
+                            productForm.style.display = 'block';
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                };
+
+                input.click();
+            } catch (error) {
+                console.error('Gallery pick error:', error);
+                showToast('Failed to pick image');
+            }
+        }
+
+        // Logo upload
+        document.getElementById('logoInput').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    headerSettings.logo = event.target.result;
+                    document.getElementById('logoImg').src = event.target.result;
+                    document.getElementById('logoImg').style.display = 'block';
+                    document.getElementById('logoPlaceholder').style.display = 'none';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Save header settings
+        document.getElementById('saveHeaderSettings').addEventListener('click', () => {
+            headerSettings.shopName = document.getElementById('shopName').value;
+            headerSettings.address = document.getElementById('shopAddress').value;
+            headerSettings.phone = document.getElementById('shopPhone').value;
+            headerSettings.email = document.getElementById('shopEmail').value;
+            headerSettings.whatsappPrefix = document.getElementById('whatsappPrefix').value;
+            headerSettings.whatsappNumber = document.getElementById('whatsappNumber').value;
+            headerSettings.website = document.getElementById('shopWebsite').value;
+
+            headerSettings.showShopName = document.getElementById('showShopName').checked;
+            headerSettings.showAddress = document.getElementById('showAddress').checked;
+            headerSettings.showWhatsapp = document.getElementById('showWhatsapp').checked;
+            headerSettings.showPhone = document.getElementById('showPhone').checked;
+            headerSettings.showEmail = document.getElementById('showEmail').checked;
+            headerSettings.showWebsite = document.getElementById('showWebsite').checked;
+
+            headerSettings.headerBgColor = document.getElementById('headerBgColor').value;
+            headerSettings.priceColor = document.getElementById('priceColor').value;
+            headerSettings.primaryColor = document.getElementById('primaryColor').value;
+            headerSettings.accentColor = document.getElementById('accentColor').value;
+
+            saveHeaderSettingsToStorage();
+
+            // Update CSS variables
+            document.documentElement.style.setProperty('--price-color', headerSettings.priceColor);
+            document.documentElement.style.setProperty('--primary', headerSettings.primaryColor);
+            document.documentElement.style.setProperty('--accent', headerSettings.accentColor);
+
+            showToast('Header settings saved!');
+        });
+
+        // Color picker events
+        ['headerBgColor', 'priceColor', 'primaryColor', 'accentColor'].forEach(id => {
+            document.getElementById(id).addEventListener('input', (e) => {
+                document.getElementById(id + 'Text').textContent = e.target.value;
+            });
+        });
+
+        // PDF Preview Functions
+        function updatePdfPreview() {
+            const cols = parseInt(colsSlider.value);
+            const rows = parseInt(rowsSlider.value);
+            const spacing = parseInt(spacingSlider.value);
+
+            colsValue.textContent = cols;
+            rowsValue.textContent = rows;
+            spacingValue.textContent = spacing + 'px';
+
+            // Update grid
+            a4PreviewContent.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+            a4PreviewContent.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+            a4PreviewContent.style.gap = spacing / 3 + 'px';
+
+            // Update header preview
+            let headerHtml = '';
+            if (appSettings.includeHeader && headerSettings.logo) {
+                headerHtml = `
+                    <img src="${headerSettings.logo}" class="pdf-header-logo" alt="Logo">
+                    <div class="pdf-header-info">
+                        ${headerSettings.showShopName && headerSettings.shopName ? `<div class="pdf-header-name">${headerSettings.shopName}</div>` : ''}
+                        ${headerSettings.showAddress && headerSettings.address ? `<div class="pdf-header-address">${headerSettings.address}</div>` : ''}
+                        ${headerSettings.showWhatsapp && headerSettings.whatsappNumber ? `<div class="pdf-header-contact">📱 ${headerSettings.whatsappPrefix}${headerSettings.whatsappNumber}</div>` : ''}
+                    </div>
+                `;
+            } else if (appSettings.includeHeader && headerSettings.shopName) {
+                headerHtml = `
+                    <div class="pdf-header-info" style="margin-left: 8px;">
+                        ${headerSettings.showShopName && headerSettings.shopName ? `<div class="pdf-header-name">${headerSettings.shopName}</div>` : ''}
+                        ${headerSettings.showAddress && headerSettings.address ? `<div class="pdf-header-address">${headerSettings.address}</div>` : ''}
+                        ${headerSettings.showWhatsapp && headerSettings.whatsappNumber ? `<div class="pdf-header-contact">📱 ${headerSettings.whatsappPrefix}${headerSettings.whatsappNumber}</div>` : ''}
+                    </div>
+                `;
+            }
+            pdfHeaderPreview.innerHTML = headerHtml;
+            pdfHeaderPreview.style.background = headerSettings.headerBgColor;
+            pdfHeaderPreview.style.display = appSettings.includeHeader && (headerSettings.logo || headerSettings.shopName) ? 'flex' : 'none';
+
+            // Render items
+            a4PreviewContent.innerHTML = '';
+            const itemsPerPage = cols * rows;
+
+            products.slice(0, itemsPerPage).forEach(product => {
+                const item = document.createElement('div');
+                item.className = 'a4-preview-item';
+                item.innerHTML = `
+                    <img src="${product.image}" alt="${product.name || 'Product'}">
+                    <div class="a4-preview-item-info">
+                        ${appSettings.includeNames && product.name ? `<div class="a4-preview-item-name">${product.name}</div>` : ''}
+                        ${appSettings.includePrices && product.price ? `<div class="a4-preview-item-price" style="color: ${headerSettings.priceColor};">${formatPrice(product.price)}</div>` : ''}
+                    </div>
+                `;
+                a4PreviewContent.appendChild(item);
+            });
+        }
+
+        // Generate PDF
+        async function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            const cols = parseInt(colsSlider.value);
+            const rows = parseInt(rowsSlider.value);
+            const spacing = parseInt(spacingSlider.value);
+            const margin = appSettings.pageMargins;
+            const itemsPerPage = cols * rows;
+
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+
+            // Calculate header height
+            let headerHeight = 0;
+            if (appSettings.includeHeader && (headerSettings.logo || headerSettings.shopName)) {
+                headerHeight = 25;
+            }
+
+            // Available space for items
+            const availableWidth = pageWidth - margin * 2;
+            const availableHeight = pageHeight - margin * 2 - headerHeight - 15;
+
+            // Item dimensions (maintain aspect ratio, no cropping)
+            const itemWidth = (availableWidth - spacing * (cols - 1)) / cols;
+            const itemHeight = (availableHeight - spacing * (rows - 1)) / rows;
+
+            for (let i = 0; i < products.length; i++) {
+                const pageIndex = Math.floor(i / itemsPerPage);
+                const positionOnPage = i % itemsPerPage;
+
+                if (positionOnPage === 0 && i > 0) {
+                    doc.addPage();
+                }
+
+                // Add header on each page
+                if (appSettings.includeHeader && (headerSettings.logo || headerSettings.shopName)) {
+                    doc.setFillColor(headerSettings.headerBgColor);
+                    doc.rect(0, 0, pageWidth, headerHeight, 'F');
+
+                    let headerX = margin;
+                    if (headerSettings.logo) {
+                        try {
+                            doc.addImage(headerSettings.logo, 'PNG', headerX, 3, 15, 15);
+                            headerX += 20;
+                        } catch (e) {
+                            console.error('Logo error:', e);
+                        }
+                    }
+
+                    doc.setTextColor(255, 255, 255);
+                    if (headerSettings.showShopName && headerSettings.shopName) {
+                        doc.setFontSize(12);
+                        doc.setFont(undefined, 'bold');
+                        doc.text(headerSettings.shopName, headerX, 10);
+                    }
+
+                    if (headerSettings.showAddress && headerSettings.address) {
+                        doc.setFontSize(7);
+                        doc.setFont(undefined, 'normal');
+                        doc.text(headerSettings.address, headerX, 16);
+                    }
+
+                    if (headerSettings.showWhatsapp && headerSettings.whatsappNumber) {
+                        doc.setFontSize(7);
+                        const whatsappText = `WhatsApp: ${headerSettings.whatsappPrefix}${headerSettings.whatsappNumber}`;
+                        doc.text(whatsappText, pageWidth - margin - 40, 10);
+                    }
+                }
+
+                const row = Math.floor(positionOnPage / cols);
+                const col = positionOnPage % cols;
+
+                const x = margin + col * (itemWidth + spacing);
+                const y = margin + headerHeight + row * (itemHeight + spacing);
+
+                const product = products[i];
+
+                // Calculate image dimensions to fit without cropping
+                const imgMaxWidth = itemWidth - 4;
+                const imgMaxHeight = itemHeight - (appSettings.includeNames && product.name ? 10 : 0) - (appSettings.includePrices && product.price ? 12 : 0) - 8;
+
+                let imgWidth = imgMaxWidth;
+                let imgHeight = imgMaxHeight;
+
+                // Center the image
+                const imgX = x + (itemWidth - imgWidth) / 2;
+                const imgY = y + 2;
+
+                try {
+                    doc.addImage(product.image, 'JPEG', imgX, imgY, imgWidth, imgHeight, undefined, 'FAST');
+                } catch (e) {
+                    console.error('Image error:', e);
+                }
+
+                // Draw border
+                doc.setDrawColor(220, 220, 220);
+                doc.rect(x, y, itemWidth, itemHeight);
+
+                // Product name
+                if (appSettings.includeNames && product.name) {
+                    doc.setTextColor(50, 50, 50);
+                    doc.setFontSize(8);
+                    doc.setFont(undefined, 'bold');
+                    doc.text(product.name, x + itemWidth / 2, y + imgHeight + 8, { align: 'center' });
+                }
+
+                // Price (bigger and prominent)
+                if (appSettings.includePrices && product.price) {
+                    const priceHex = headerSettings.priceColor.replace('#', '');
+                    const r = parseInt(priceHex.substr(0, 2), 16);
+                    const g = parseInt(priceHex.substr(2, 2), 16);
+                    const b = parseInt(priceHex.substr(4, 2), 16);
+                    doc.setTextColor(r, g, b);
+                    doc.setFontSize(11);
+                    doc.setFont(undefined, 'bold');
+                    doc.text(formatPrice(product.price), x + itemWidth / 2, y + itemHeight - 4, { align: 'center' });
+                }
+            }
+
+            // Page numbers
+            if (appSettings.showPageNumbers) {
+                const totalPages = Math.ceil(products.length / itemsPerPage);
+                for (let p = 0; p < totalPages; p++) {
+                    doc.setPage(p + 1);
+                    doc.setTextColor(150, 150, 150);
+                    doc.setFontSize(8);
+                    doc.text(`Page ${p + 1} of ${totalPages}`, pageWidth / 2, pageHeight - 5, { align: 'center' });
+                }
+            }
+
+            return doc;
+        }
+
+        async function downloadPDF() {
+            if (products.length === 0) {
+                showToast('No products to export');
+                return;
+            }
+
+            try {
+                const doc = await generatePDF();
+                doc.save('catalog.pdf');
+                showToast('PDF downloaded successfully!');
+            } catch (error) {
+                console.error('PDF error:', error);
+                showToast('Failed to generate PDF');
+            }
+        }
+
+        async function sharePDF() {
+            if (products.length === 0) {
+                showToast('No products to share');
+                return;
+            }
+
+            try {
+                const doc = await generatePDF();
+                const pdfBlob = doc.output('blob');
+
+                if (navigator.share) {
+                    const file = new File([pdfBlob], 'catalog.pdf', { type: 'application/pdf' });
+                    await navigator.share({
+                        title: 'Product Catalog',
+                        files: [file]
+                    });
+                    showToast('Shared successfully!');
+                } else {
+                    downloadPDF();
+                }
+            } catch (error) {
+                console.error('Share error:', error);
+                showToast('Failed to share');
+            }
+        }
+
+        // Search Functions
+        function performSearch(query) {
+            const results = products.filter(product => {
+                const name = product.name?.toLowerCase() || '';
+                const price = product.price?.toLowerCase() || '';
+                const q = query.toLowerCase();
+                return name.includes(q) || price.includes(q);
+            });
+
+            const searchResults = document.getElementById('searchResults');
+
+            if (results.length === 0) {
+                searchResults.innerHTML = `
+                    <div class="empty-state" style="padding: 40px 0;">
+                        <span class="material-icons" style="color: var(--border); font-size: 48px;">search_off</span>
+                        <p style="margin-top: 12px; color: var(--text-light);">No products found</p>
+                    </div>
+                `;
+                return;
+            }
+
+            searchResults.innerHTML = results.map(product => `
+                <div class="search-result-item">
+                    <img src="${product.image}" alt="${product.name || 'Product'}" class="search-result-img">
+                    <div class="search-result-info">
+                        <div class="search-result-name">${product.name || 'Unnamed'}</div>
+                        ${product.price ? `<div class="search-result-price">${formatPrice(product.price)}</div>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Data Management
+        function exportData() {
+            const data = {
+                products,
+                headerSettings,
+                appSettings,
+                exportedAt: new Date().toISOString()
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'catalog-backup.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Data exported successfully!');
+        }
+
+        function importData(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.products) {
+                        products = data.products;
+                        saveProducts();
+                    }
+                    if (data.headerSettings) {
+                        headerSettings = { ...defaultHeaderSettings, ...data.headerSettings };
+                        saveHeaderSettingsToStorage();
+                        loadHeaderSettings();
+                    }
+                    if (data.appSettings) {
+                        appSettings = { ...defaultAppSettings, ...data.appSettings };
+                        saveAppSettingsToStorage();
+                        loadAppSettings();
+                    }
+                    renderGallery();
+                    showToast('Data imported successfully!');
+                } catch (error) {
+                    showToast('Failed to import data');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function clearAllData() {
+            if (confirm('Are you sure you want to delete all data? This cannot be undone!')) {
+                localStorage.clear();
+                products = [];
+                headerSettings = { ...defaultHeaderSettings };
+                appSettings = { ...defaultAppSettings };
+                saveProducts();
+                saveHeaderSettingsToStorage();
+                saveAppSettingsToStorage();
+                renderGallery();
+                loadHeaderSettings();
+                loadAppSettings();
+                showToast('All data cleared');
+            }
+        }
+
+        // Event Listeners
+        fabBtn.addEventListener('click', () => {
+            openSheet(cameraSheet, cameraOverlay);
+            startCamera();
+        });
+
+        searchBtn.addEventListener('click', () => {
+            openSheet(searchSheet, searchOverlay);
+            document.getElementById('searchInput').focus();
+        });
+
+        pdfBtn.addEventListener('click', () => {
+            openSheet(pdfSheet, pdfOverlay);
+            updatePdfPreview();
+        });
+
+        settingsBtn.addEventListener('click', () => {
+            openSheet(settingsSheet, settingsOverlay);
+        });
+
+        // Close sheets
+        [searchOverlay, cameraOverlay, pdfOverlay, settingsOverlay].forEach(overlay => {
+            overlay.addEventListener('click', () => {
+                closeSheet(searchSheet, searchOverlay);
+                closeSheet(cameraSheet, cameraOverlay);
+                closeSheet(pdfSheet, pdfOverlay);
+                closeSheet(settingsSheet, settingsOverlay);
+                stopCamera();
+            });
+        });
+
+        // Camera events
+        captureBtn.addEventListener('click', capturePhoto);
+        switchCameraBtn.addEventListener('click', () => {
+            facingMode = facingMode === 'environment' ? 'user' : 'environment';
+            startCamera();
+        });
+        galleryPickBtn.addEventListener('click', pickFromGallery);
+        saveProductBtn.addEventListener('click', saveProduct);
+        retakeBtn.addEventListener('click', retakePhoto);
+
+        cameraPlaceholder.addEventListener('click', startCamera);
+
+        // PDF sliders
+        colsSlider.addEventListener('input', updatePdfPreview);
+        rowsSlider.addEventListener('input', updatePdfPreview);
+        spacingSlider.addEventListener('input', updatePdfPreview);
+
+        // Template selection
+        templatesGrid.addEventListener('click', (e) => {
+            const template = e.target.closest('.template-item');
+            if (template) {
+                document.querySelectorAll('.template-item').forEach(t => t.classList.remove('active'));
+                template.classList.add('active');
+                selectedTemplate = template.dataset.template;
+                updatePdfPreview();
+            }
+        });
+
+        // PDF buttons
+        document.getElementById('downloadPdfBtn').addEventListener('click', downloadPDF);
+        document.getElementById('sharePdfBtn').addEventListener('click', sharePDF);
+
+        // Search input
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            performSearch(e.target.value);
+        });
+
+        // Settings events
+        document.getElementById('priceFormat').addEventListener('change', (e) => {
+            appSettings.priceFormat = e.target.value;
+            saveAppSettingsToStorage();
+            renderGallery();
+        });
+
+        document.getElementById('priceFontSize').addEventListener('input', (e) => {
+            appSettings.priceFontSize = parseInt(e.target.value);
+            document.getElementById('priceFontSizeValue').textContent = appSettings.priceFontSize + 'px';
+            saveAppSettingsToStorage();
+            renderGallery();
+        });
+
+        document.getElementById('includeHeader').addEventListener('change', (e) => {
+            appSettings.includeHeader = e.target.checked;
+            saveAppSettingsToStorage();
+        });
+
+        document.getElementById('includeNames').addEventListener('change', (e) => {
+            appSettings.includeNames = e.target.checked;
+            saveAppSettingsToStorage();
+        });
+
+        document.getElementById('includePrices').addEventListener('change', (e) => {
+            appSettings.includePrices = e.target.checked;
+            saveAppSettingsToStorage();
+        });
+
+        document.getElementById('showPageNumbers').addEventListener('change', (e) => {
+            appSettings.showPageNumbers = e.target.checked;
+            saveAppSettingsToStorage();
+        });
+
+        document.getElementById('pageMargins').addEventListener('input', (e) => {
+            appSettings.pageMargins = parseInt(e.target.value);
+            document.getElementById('pageMarginsValue').textContent = appSettings.pageMargins + 'mm';
+            saveAppSettingsToStorage();
+        });
+
+        // Data management
+        document.getElementById('exportDataBtn').addEventListener('click', exportData);
+        document.getElementById('importDataBtn').addEventListener('click', () => {
+            document.getElementById('importFileInput').click();
+        });
+        document.getElementById('importFileInput').addEventListener('change', (e) => {
+            if (e.target.files[0]) {
+                importData(e.target.files[0]);
+            }
+        });
+        document.getElementById('clearAllDataBtn').addEventListener('click', clearAllData);
+
+        // Initialize
+        renderGallery();
+        loadHeaderSettings();
+        loadAppSettings();
+    </script>
+</body>
+</html>
